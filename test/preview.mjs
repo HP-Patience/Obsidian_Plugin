@@ -1,6 +1,7 @@
 // 生成静态预览 HTML（jsdom 渲染 + Obsidian 变量垫片），配合 test/shot.py 截图做视觉检查。
 import * as O from "./mock-obsidian.js";
 import fs from "fs";
+import { demoData, seedVault } from "./demo-data.mjs";
 import Module from "module";
 import { createRequire } from "module";
 const origLoad = Module._load;
@@ -11,34 +12,9 @@ const tick = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const app = new O.App();
 const today = new Date();
-const d = (off) => { const x = new Date(today); x.setDate(x.getDate() + off); return x.toISOString().slice(0, 10); };
-const T = d(0);
-const rec = (recs) => `---\ndate: x\n---\n\n# x\n\n## 记录\n${recs.map((r) => "- " + r).join("\n")}\n`;
-app.vault.files.set(`日记/${T}.md`, rec([
-  "00:10–07:25 睡眠 · 睡觉 [时长:: 7.25h]",
-  "07:40–08:10 饮食 · 早饭 [时长:: 30min]",
-  "08:30–11:00 学习 · 三明治定理习题 [时长:: 2.5h] [任务:: abc] [备注:: 做了 12 题]",
-  "09:30–10:00 日常 · 接电话 [时长:: 30min]",
-  "12:10 财务 · 午饭 [金额:: 35] [类别:: 餐饮]",
-  "12:30–13:00 饮食 · 午饭 [时长:: 30min]",
-  "14:00–15:30 学习 · 读《时间统计法》 [时长:: 1.5h]",
-  "16:00–16:15 日常 · 收拾桌面 [时长:: 15min]",
-  "18:32–19:32 运动 · 跑步 [时长:: 1h]",
-]));
-for (let i = 1; i <= 6; i++) app.vault.files.set(`日记/${d(-i)}.md`, rec([
-  `00:00–07:00 睡眠 · 睡觉 [时长:: 7h]`,
-  `09:00–${11 + (i % 3)}:00 学习 · 学习 [时长:: ${2 + (i % 3)}h]`,
-  `18:00–19:00 运动 · 跑步 [时长:: 1h]`,
-  ...(i === 3 ? ["10:00–11:00 学习 · 看本书 [时长:: 103.23h]"] : []),
-]));
-app.vault.files.set("任务/任务数据.json", JSON.stringify({ version: 14, tasks: [
-  { id: "abc", title: "三明治定理习题", category: "学习", parent: null, status: "todo", blocked: false, date: T, start: "08:30", estimate: 150, repeat: { kind: "none", days: [] }, doneDates: [], startDate: "", endDate: "", notes: "", order: 0 },
-  { id: "run", title: "跑步", category: "运动", parent: null, status: "todo", blocked: false, date: "", start: "18:30", estimate: 60, repeat: { kind: "daily", days: [] }, doneDates: [], startDate: "", endDate: "", notes: "", order: 1 },
-  { id: "p1", title: "微积分", category: "学习", parent: null, status: "doing", blocked: false, date: "", start: "", estimate: 0, repeat: { kind: "none", days: [] }, doneDates: [], startDate: d(-10), endDate: d(20), notes: "", order: 2 },
-  { id: "p1a", title: "学习极限", category: "学习", parent: "p1", status: "done", blocked: false, date: d(-5), start: "", estimate: 0, repeat: { kind: "none", days: [] }, doneDates: [], startDate: "", endDate: "", notes: "", order: 0 },
-  { id: "p1b", title: "学习三明治定理", category: "学习", parent: "p1", status: "todo", blocked: false, date: d(2), start: "14:00", estimate: 90, repeat: { kind: "none", days: [] }, doneDates: [], startDate: "", endDate: "", notes: "", order: 1 },
-  { id: "buy", title: "买牛奶", category: "日常", parent: null, status: "todo", blocked: false, date: "", start: "", estimate: 0, repeat: { kind: "none", days: [] }, doneDates: [], startDate: "", endDate: "", notes: "", order: 3 },
-] }));
+const demo = demoData(today);
+const T = demo.today;
+seedVault(app.vault, demo);
 
 const plugin = new LubiPlugin(app, { id: "lubi", version: "1.1.0" });
 await plugin.onload();
@@ -103,7 +79,7 @@ view.show("tasks"); await tick(200);
 fs.writeFileSync(new URL("tasks.html", out), page("tasks", freeze(root)));
 // 4. 编辑模态
 view.show("today"); await tick(200);
-const b = [...root.querySelectorAll(".lubi-block")].find((x) => x.textContent.includes("三明治"));
+const b = [...root.querySelectorAll(".lubi-block")].find((x) => x.textContent.includes("线性代数"));
 if (!window.PointerEvent) window.PointerEvent = class extends window.MouseEvent { constructor(t, o = {}) { super(t, o); this.pointerId = 1; } };
 b.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, clientY: 100, button: 0 }));
 window.dispatchEvent(new window.PointerEvent("pointerup", { bubbles: true, clientY: 100, button: 0 }));
@@ -121,7 +97,7 @@ fs.writeFileSync(new URL("modal-new.html", out), page("modal-new", `<div class="
 nm.close();
 // 6. 任务模态：点任务页里的一行
 view.show("tasks"); await tick(200);
-const rowEl = [...root.querySelectorAll(".lubi-task")].find((x) => x.textContent.includes("三明治定理习题"));
+const rowEl = [...root.querySelectorAll(".lubi-task")].find((x) => x.textContent.includes("线性代数"));
 rowEl.click(); await tick();
 const tm = O.openModals.at(-1); tm.modalEl.classList.add("modal"); tm.titleEl.classList.add("modal-title"); tm.contentEl.classList.add("modal-content");
 fs.writeFileSync(new URL("modal-task.html", out), page("modal-task", `<div class="lubi-root" style="height:100vh;background:var(--background-secondary)"></div><div class="modal-bg"></div>${freeze(tm.modalEl)}`)); tm.close();

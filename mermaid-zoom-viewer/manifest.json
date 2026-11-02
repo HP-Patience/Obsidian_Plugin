@@ -1,0 +1,11 @@
+{
+	"id": "mermaid-zoom-viewer",
+	"name": "Mermaid Zoom Viewer",
+	"version": "1.0.0",
+	"minAppVersion": "0.15.0",
+	"description": "Enhances Mermaid diagrams with zoom and pan functionality, allowing full-screen viewing of SVG content.",
+	"author": "Celyn",
+	"authorUrl": "https://obsidian.md",
+	"fundingUrl": "https://obsidian.md/pricing",
+	"isDesktopOnly": false
+}
